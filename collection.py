@@ -1,0 +1,167 @@
+#Needed libraries for this project
+import numpy as np
+import pandas as pd
+import tkinter as tk
+from PIL import Image, ImageDraw
+from pathlib import Path
+
+#Setup Variables
+alphabet = 'aăâbcdefghiîjklmnopqrsștțuvwxyz'
+characters = list(alphabet + alphabet.upper())
+characters_count = {char : 0 for char in characters}
+
+samples_per_class = 100
+image_size = 96
+canvas_size = 192
+
+#making the dataset directory, which contains the images and the csv file with the labels
+dataset_dir = Path(__file__).resolve().parent / 'dataset'
+image_dir = dataset_dir / 'images'
+csv_path = dataset_dir / 'labels.csv'
+
+image_dir.mkdir(parents=True, exist_ok = True)
+
+if not csv_path.exists():
+    df = pd.DataFrame(columns=['filename', 'label', 'writer_id'])
+    df.to_csv(csv_path, index=False)
+
+#reading the old dataset so that we can update it or put new images in it
+df = pd.read_csv(csv_path)
+for char, count in df['label'].value_counts().items():
+    characters_count[char] = count
+
+#Needed Functions
+def next_character(): #chooses what chasracter comes next to draw in order for the dataset to be randomized and the writer to not draw the same letter by reflex
+    minimum = min(characters_count.values())
+    
+    if minimum == samples_per_class:
+        return None
+
+    possible_letters = [char for char in characters if characters_count[char] == minimum]
+    
+    return np.random.choice(possible_letters)
+
+
+root = tk.Tk() #Using tkinter for a quick interface
+root.title('Romanian handwriting recognition dataset collection')
+root.geometry('480x520')
+
+curent_char = next_character()
+
+label = tk.Label(  #Making the label that says what letter to draw
+    master=root,
+    text=curent_char,
+    font=('Arial', 40)
+)
+label.pack(pady=20)
+
+canvas = tk.Canvas( #making the canvas where you draw the letter
+    master=root,
+    width=canvas_size,
+    height=canvas_size,
+    bg='White',
+    highlightthickness=1,
+    highlightbackground='gray'
+)
+canvas.pack()
+
+
+last_x = None
+last_y = None
+
+def start_drawing(event): #Initialising drawing
+    global last_x, last_y
+    last_x = event.x
+    last_y = event.y
+    radius = 5
+    canvas.create_oval(event.x - radius, event.y - radius,
+                        event.x + radius, event.y + radius,
+                        fill='black', outline='')
+    drawing.ellipse((event.x - radius, event.y - radius,
+                    event.x + radius, event.y + radius),
+                    fill = 0)
+
+def draw(event): #Actually drawing the letters using lines
+    global last_x, last_y
+
+    canvas.create_line(
+        last_x, last_y,
+        event.x, event.y,
+        fill='BLACK',
+        width=10,
+        capstyle=tk.ROUND
+    )
+
+    drawing.line((last_x, last_y, event.x, event.y), fill=0, width=10)
+    last_x = event.x
+    last_y = event.y
+
+def clear_drawing(): #Clear the whole canvas
+    global image, drawing, last_x, last_y
+
+    canvas.delete('all')
+
+    image = Image.new('L', (canvas_size, canvas_size), 255)
+    drawing = ImageDraw.Draw(image)
+
+    last_x = None
+    last_y = None
+
+def image_save(): #Saves the current canvas into a png of size given by the image_size variable
+    global curent_char
+    if curent_char == None:
+        return
+    
+    if image.getextrema == (255, 255):
+        return 
+
+    #Generating filename
+    image_id = sum(characters_count.values()) + 1
+
+    while (image_dir / f'{image_id:06d}.png').exists():
+        image_id += 1
+
+    filename = f'{image_id:06d}.png'
+
+    #Resizing image and saving it
+    resize_image = image.resize((image_size, image_size), Image.Resampling.LANCZOS)
+    resize_image.save(image_dir / filename)
+
+    #Save the label
+    new_row = pd.DataFrame({
+        'filename' : filename,
+        'label' : curent_char,
+        'writer_id' : [1]
+    })
+
+    new_row.to_csv(
+        csv_path,
+        mode='a',
+        header=False,
+        index=False
+    )
+
+    #Update progress
+    characters_count[curent_char] += 1
+
+    curent_char = next_character()
+    clear_drawing()
+
+    if curent_char is None:
+        label.config(text='Dataset complete!!!')
+    else:
+        label.config(text=curent_char)
+
+image = Image.new('L', (canvas_size, canvas_size), 255)
+drawing = ImageDraw.Draw(image)
+
+
+canvas.bind('<Button-1>', start_drawing)  #binding th drawing functions left-mouse-button
+canvas.bind('<B1-Motion>', draw)
+
+save_button = tk.Button(master=root, text='Save', command=image_save) #creating the buttons and assigning them the functions
+save_button.pack(pady=10)
+clear_button = tk.Button(master=root, text='Clear/Retry', command=clear_drawing)
+clear_button.pack(pady=5)
+
+root.mainloop() #starts the interface
