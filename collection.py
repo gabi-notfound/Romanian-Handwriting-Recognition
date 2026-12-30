@@ -2,6 +2,7 @@
 import numpy as np
 import pandas as pd
 import tkinter as tk
+from tkinter import ttk
 from PIL import Image, ImageDraw
 from pathlib import Path
 
@@ -151,12 +152,24 @@ def image_save(): #Saves the current canvas into a png of size given by the imag
         label.config(text='Dataset complete!!!')
     else:
         label.config(text=curent_char)
+    update_progress()
+
+def update_progress():
+    collected = sum(characters_count.values())
+
+    progress_label.config(text=f'Total: {collected}/{total_samples}')
+    progress_bar['value'] = collected
+
+    if curent_char is not None:
+        class_progress.config(text=f'{curent_char}: {characters_count[curent_char]}/{samples_per_class}')
+    else:
+        class_progress.config(text='Dataset complete!!')
 
 image = Image.new('L', (canvas_size, canvas_size), 255)
 drawing = ImageDraw.Draw(image)
 
 
-canvas.bind('<Button-1>', start_drawing)  #binding th drawing functions left-mouse-button
+canvas.bind('<Button-1>', start_drawing)  #binding the drawing functions left-mouse-button
 canvas.bind('<B1-Motion>', draw)
 
 save_button = tk.Button(master=root, text='Save', command=image_save) #creating the buttons and assigning them the functions
@@ -164,4 +177,22 @@ save_button.pack(pady=10)
 clear_button = tk.Button(master=root, text='Clear/Retry', command=clear_drawing)
 clear_button.pack(pady=5)
 
+#Creating the progress bar
+total_samples = len(characters) * samples_per_class
+
+progress_label = tk.Label(root)
+progress_label.pack(pady=5)
+
+progress_bar = ttk.Progressbar(
+    master=root,
+    length=192,
+    maximum=total_samples,
+    mode='determinate'
+)
+progress_bar.pack
+
+class_progress = tk.Label(root)
+class_progress.pack(pady=5)
+
+update_progress()
 root.mainloop() #starts the interface
