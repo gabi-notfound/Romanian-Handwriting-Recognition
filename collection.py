@@ -79,6 +79,14 @@ canvas = tk.Canvas( #making the canvas where you draw the letter
 )
 canvas.pack()
 
+def draw_guidelines():
+    for position in [0.15, 0.40, 0.65, 0.90]:
+        y = canvas_size * position
+
+        canvas.create_line(0, y, canvas_size, y, fill="#a2bddb", width=1)
+
+draw_guidelines()
+
 #Initializing the PIL image
 image = Image.new('L', (canvas_size, canvas_size), 255)
 drawing = ImageDraw.Draw(image)
@@ -118,12 +126,14 @@ def clear_drawing(): #Clear the whole canvas
     global image, drawing, last_x, last_y
 
     canvas.delete('all')
+    draw_guidelines()
 
     image = Image.new('L', (canvas_size, canvas_size), 255)
     drawing = ImageDraw.Draw(image)
 
     last_x = None
     last_y = None
+
 
 def image_save(): #Saves the current canvas into a png of size given by the image_size variable
     global curent_char, last_saved
