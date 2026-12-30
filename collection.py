@@ -5,6 +5,7 @@ import tkinter as tk
 from tkinter import ttk
 from PIL import Image, ImageDraw
 from pathlib import Path
+from tkinter import simpledialog
 
 #Setup Variables
 alphabet = 'aăâbcdefghiîjklmnopqrsștțuvwxyz'
@@ -46,6 +47,18 @@ def next_character(): #chooses what chasracter comes next to draw in order for t
 root = tk.Tk() #Using tkinter for a quick interface
 root.title('Romanian handwriting recognition dataset collection')
 root.geometry('480x520')
+
+#Asking for the writer ID
+writer_id = simpledialog.askinteger(
+    'Writer ID',
+    'Enter your writer ID:',
+    parent=root,
+    minvalue=1
+)
+if writer_id is None:
+    root.destroy()
+    raise SystemExit
+
 
 curent_char = next_character()
 
@@ -135,7 +148,7 @@ def image_save(): #Saves the current canvas into a png of size given by the imag
     new_row = pd.DataFrame({
         'filename' : filename,
         'label' : curent_char,
-        'writer_id' : [1]
+        'writer_id' : [writer_id]
     })
 
     new_row.to_csv(
