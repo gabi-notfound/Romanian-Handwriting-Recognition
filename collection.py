@@ -85,6 +85,7 @@ drawing = ImageDraw.Draw(image)
 
 last_x = None
 last_y = None
+last_saved = None #used for undoing a wrong draw
 
 def start_drawing(event): #Initialising drawing
     global last_x, last_y
@@ -125,7 +126,7 @@ def clear_drawing(): #Clear the whole canvas
     last_y = None
 
 def image_save(): #Saves the current canvas into a png of size given by the image_size variable
-    global curent_char
+    global curent_char, last_saved
     if curent_char == None:
         return
     
@@ -158,6 +159,8 @@ def image_save(): #Saves the current canvas into a png of size given by the imag
         index=False
     )
 
+    last_saved = (filename, curent_char) #updating last saved image
+
     #Update progress
     characters_count[curent_char] += 1
 
@@ -168,6 +171,28 @@ def image_save(): #Saves the current canvas into a png of size given by the imag
         label.config(text='Dataset complete!!!')
     else:
         label.config(text=curent_char)
+    update_progress()
+
+def undo_last_image():
+    global curent_char, last_saved
+
+    if last_saved is None:
+        return
+
+    filename, char = last_saved
+
+    df = pd.read_csv(csv_path)
+
+    df = df[df['filename'] != filename]
+    df.to_csv(csv_path, index=False)
+
+    (image_dir / filename).unlink(missing_ok=True)
+
+    characters_count[char] -= 1
+    curent_char = char
+
+    clear_drawing()
+    label.config(text=curent_char)
     update_progress()
 
 def update_progress():
@@ -208,10 +233,11 @@ clear_button.pack(pady=5)
 skip_button = tk.Button(master=root, text='Skip', command=skip_character)
 skip_button.pack(pady=5)
 
-#Binding the save, clear and skip functions to enter/backspace keys
-root.bind('<Return>', lambda event: image_save())
+#Binding the save, clear, skip and undo functions to enter/backspace/Space/Ctrl+z keys
+root.bind('<Return>', lambda event: image_save()) 
 root.bind('<BackSpace>', lambda event: clear_drawing())
 root.bind('<space>', lambda event: skip_character())
+root.bind('<Control-z>', lambda event: undo_last_image())
 
 #Creating the progress bar
 total_samples = len(characters) * samples_per_class
