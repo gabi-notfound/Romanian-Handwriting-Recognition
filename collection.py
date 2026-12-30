@@ -218,12 +218,45 @@ def skip_character():
     label.config(text=curent_char)
     update_progress()
 
+def show_statistics():
+    stats_window = tk.Toplevel(root)
+    stats_window.title('Dataset Statistics')
+    stats_window.geometry('350x500')
+
+    tree = ttk.Treeview(
+        master=stats_window,
+        columns=('character', 'samples', 'remaining'),
+        show = 'headings'
+    )
+
+    tree.heading('character', text='Character')
+    tree.heading('samples', text='Samples'),
+    tree.heading('remaining', text='Remaining')
+
+    for column in tree['columns']:
+        tree.column(column, width=100, anchor='center')
+
+    for char in characters:
+        tree.insert('', 'end', values=(
+            char, characters_count[char], samples_per_class - characters_count[char]
+        ))
+
+    scrollbar = ttk.Scrollbar(
+        master=stats_window,
+        orient='vertical',
+        command=tree.yview
+    )
+
+    tree.configure(yscrollcommand=scrollbar.set)
+
+    scrollbar.pack(side='right', fill='y')
+    tree.pack(fill='both', expand=True)
 
 #Binding the canvas functions to left mouse buttons
 canvas.bind('<Button-1>', start_drawing)
 canvas.bind('<B1-Motion>', draw)
 
-#Making the save, clear, and skip buttons and putting them on the canvas
+#Making the save, clear, skip and stats buttons and putting them on the canvas
 save_button = tk.Button(master=root, text='Save', command=image_save) #creating the buttons and assigning them the functions
 save_button.pack(pady=10)
 
@@ -232,6 +265,9 @@ clear_button.pack(pady=5)
 
 skip_button = tk.Button(master=root, text='Skip', command=skip_character)
 skip_button.pack(pady=5)
+
+stats_button = tk.Button(master=root, text='Statistics', command=show_statistics)
+stats_button.pack(pady=5)
 
 #Binding the save, clear, skip and undo functions to enter/backspace/Space/Ctrl+z keys
 root.bind('<Return>', lambda event: image_save()) 
