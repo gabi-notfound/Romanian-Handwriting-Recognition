@@ -31,7 +31,7 @@ df = pd.read_csv(csv_path)
 for char, count in df['label'].value_counts().items():
     characters_count[char] = count
 
-#Needed Functions
+
 def next_character(): #chooses what chasracter comes next to draw in order for the dataset to be randomized and the writer to not draw the same letter by reflex
     minimum = min(characters_count.values())
     
@@ -66,6 +66,9 @@ canvas = tk.Canvas( #making the canvas where you draw the letter
 )
 canvas.pack()
 
+#Initializing the PIL image
+image = Image.new('L', (canvas_size, canvas_size), 255)
+drawing = ImageDraw.Draw(image)
 
 last_x = None
 last_y = None
@@ -165,17 +168,37 @@ def update_progress():
     else:
         class_progress.config(text='Dataset complete!!')
 
-image = Image.new('L', (canvas_size, canvas_size), 255)
-drawing = ImageDraw.Draw(image)
+def skip_character():
+    global curent_char
+
+    if curent_char is None:
+        return
+
+    curent_char = next_character()
+
+    clear_drawing()
+    label.config(text=curent_char)
+    update_progress()
 
 
-canvas.bind('<Button-1>', start_drawing)  #binding the drawing functions left-mouse-button
+#Binding the canvas functions to left mouse buttons
+canvas.bind('<Button-1>', start_drawing)
 canvas.bind('<B1-Motion>', draw)
 
+#Making the save, clear, and skip buttons and putting them on the canvas
 save_button = tk.Button(master=root, text='Save', command=image_save) #creating the buttons and assigning them the functions
 save_button.pack(pady=10)
+
 clear_button = tk.Button(master=root, text='Clear/Retry', command=clear_drawing)
 clear_button.pack(pady=5)
+
+skip_button = tk.Button(master=root, text='Skip', command=skip_character)
+skip_button.pack(pady=5)
+
+#Binding the save, clear and skip functions to enter/backspace keys
+root.bind('<Return>', lambda event: image_save())
+root.bind('<BackSpace>', lambda event: clear_drawing())
+root.bind('<space>', lambda event: skip_character())
 
 #Creating the progress bar
 total_samples = len(characters) * samples_per_class
