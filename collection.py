@@ -36,7 +36,7 @@ for char, count in df['label'].value_counts().items():
 def next_character(): #chooses what chasracter comes next to draw in order for the dataset to be randomized and the writer to not draw the same letter by reflex
     minimum = min(characters_count.values())
     
-    if minimum == samples_per_class:
+    if minimum >= samples_per_class:
         return None
 
     possible_letters = [char for char in characters if characters_count[char] == minimum]
@@ -46,7 +46,7 @@ def next_character(): #chooses what chasracter comes next to draw in order for t
 
 root = tk.Tk() #Using tkinter for a quick interface
 root.title('Romanian handwriting recognition dataset collection')
-root.geometry('480x520')
+root.geometry('500x640')
 
 #Asking for the writer ID
 writer_id = simpledialog.askinteger(
@@ -61,13 +61,23 @@ if writer_id is None:
 
 
 curent_char = next_character()
+if curent_char is None:
+    case = 'Done!'
+else:
+    case = 'UPPERCASE' if curent_char.isupper() else 'LOWERCASE'
 
 label = tk.Label(  #Making the label that says what letter to draw
     master=root,
     text=curent_char,
-    font=('Arial', 40)
+    font=('Georgia', 40, 'bold')
+)
+case_label = tk.Label(
+    master=root,
+    text=case,
+    font=('Georgia', 20, 'bold')
 )
 label.pack(pady=20)
+case_label.pack(pady=18)
 
 canvas = tk.Canvas( #making the canvas where you draw the letter
     master=root,
@@ -136,20 +146,20 @@ def clear_drawing(): #Clear the whole canvas
 
 
 def image_save(): #Saves the current canvas into a png of size given by the image_size variable
-    global curent_char, last_saved
+    global curent_char, last_saved, case
     if curent_char == None:
         return
     
-    if image.getextrema == (255, 255):
+    if image.getextrema() == (255, 255):
         return 
 
     #Generating filename
     image_id = sum(characters_count.values()) + 1
 
-    while (image_dir / f'{image_id:06d}.png').exists():
+    while (image_dir / f'{writer_id}_{image_id:06d}.png').exists():
         image_id += 1
 
-    filename = f'{image_id:06d}.png'
+    filename = f'{writer_id}_{image_id:06d}.png'
 
     #Resizing image and saving it
     resize_image = image.resize((image_size, image_size), Image.Resampling.LANCZOS)
@@ -175,16 +185,22 @@ def image_save(): #Saves the current canvas into a png of size given by the imag
     characters_count[curent_char] += 1
 
     curent_char = next_character()
+    if curent_char is None:
+        case = 'Done!'
+    else:
+        case = 'UPPERCASE' if curent_char.isupper() else 'LOWERCASE'
     clear_drawing()
 
     if curent_char is None:
         label.config(text='Dataset complete!!!')
+        case_label.config(text='Done!')
     else:
         label.config(text=curent_char)
+        case_label.config(text=case)
     update_progress()
 
 def undo_last_image():
-    global curent_char, last_saved
+    global curent_char, last_saved, case
 
     if last_saved is None:
         return
@@ -200,9 +216,13 @@ def undo_last_image():
 
     characters_count[char] -= 1
     curent_char = char
+    case = 'UPPERCASE' if curent_char.isupper() else 'LOWERCASE'
 
+
+    last_saved = None
     clear_drawing()
     label.config(text=curent_char)
+    case_label.config(text=case)
     update_progress()
 
 def update_progress():
@@ -222,16 +242,53 @@ def skip_character():
     if curent_char is None:
         return
 
+    
     curent_char = next_character()
+    if curent_char is None:
+        case = 'Done!'
+    else:
+        case = 'UPPERCASE' if curent_char.isupper() else 'LOWERCASE'
+    
 
     clear_drawing()
+    
+    case_label.config(text=case)
     label.config(text=curent_char)
     update_progress()
 
 def show_statistics():
     stats_window = tk.Toplevel(root)
     stats_window.title('Dataset Statistics')
-    stats_window.geometry('350x500')
+    stats_window.geometry('350x650')
+
+    df = pd.read_csv(csv_path)
+
+    writer_stats = df.groupby('writer_id').agg(
+        samples = ('label', 'size'),
+        classes = ('label', 'nunique')
+    )
+
+    writer_tree = ttk.Treeview(
+        master=stats_window,
+        columns = ('writer', 'samples', 'classes'),
+        show='headings',
+        height=5
+    )
+
+    writer_tree.heading('writer', text='Writer ID')
+    writer_tree.heading('samples', text='Samples')
+    writer_tree.heading('classes', text='Classes')
+
+    for column in writer_tree['columns']:
+        writer_tree.column(column, width=100, anchor='center')
+
+    for writer, row in writer_stats.iterrows():
+        writer_tree.insert('', 'end', values=(
+            writer,
+            row['samples'],
+            row['classes']
+        ))
+    writer_tree.pack(pady=10, fill='x')
 
     tree = ttk.Treeview(
         master=stats_window,
@@ -297,7 +354,7 @@ progress_bar = ttk.Progressbar(
     maximum=total_samples,
     mode='determinate'
 )
-progress_bar.pack
+progress_bar.pack()
 
 class_progress = tk.Label(root)
 class_progress.pack(pady=5)
