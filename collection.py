@@ -12,7 +12,7 @@ alphabet = 'aăâbcdefghiîjklmnopqrsștțuvwxyz'
 characters = list(alphabet + alphabet.upper())
 characters_count = {char : 0 for char in characters}
 
-samples_per_class = 100
+samples_per_class = 20
 image_size = 96
 canvas_size = 192
 
@@ -58,6 +58,11 @@ writer_id = simpledialog.askinteger(
 if writer_id is None:
     root.destroy()
     raise SystemExit
+
+writer_data = df[df['writer_id'] == writer_id]
+
+for char, count in writer_data['label'].value_counts().items():
+    characters_count[char] = count
 
 
 curent_char = next_character()
