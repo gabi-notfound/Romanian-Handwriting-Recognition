@@ -29,8 +29,7 @@ if not csv_path.exists():
 
 #reading the old dataset so that we can update it or put new images in it
 df = pd.read_csv(csv_path)
-for char, count in df['label'].value_counts().items():
-    characters_count[char] = count
+
 
 
 def next_character(): #chooses what chasracter comes next to draw in order for the dataset to be randomized and the writer to not draw the same letter by reflex
@@ -129,11 +128,11 @@ def draw(event): #Actually drawing the letters using lines
         last_x, last_y,
         event.x, event.y,
         fill='BLACK',
-        width=10,
+        width=7,
         capstyle=tk.ROUND
     )
 
-    drawing.line((last_x, last_y, event.x, event.y), fill=0, width=10)
+    drawing.line((last_x, last_y, event.x, event.y), fill=0, width=7)
     last_x = event.x
     last_y = event.y
 
